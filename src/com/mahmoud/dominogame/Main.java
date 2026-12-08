@@ -3,6 +3,7 @@ package com.mahmoud.dominogame;
 import android.Manifest;
 import android.app.Activity;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioRecord;
@@ -15,10 +16,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.*;
-import androidx.core.app.ActivityCompat;
-
-import java.util.*;
-import java.util.UUID;
 
 public class Main extends Activity {
     LinearLayout root;
@@ -45,7 +42,9 @@ public class Main extends Activity {
 
     @Override protected void onCreate(Bundle savedInstanceState){
         super.onCreate(savedInstanceState);
-        ActivityCompat.requestPermissions(this,new String[]{Manifest.permission.RECORD_AUDIO,Manifest.permission.INTERNET},1);
+        if(checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 1);
+        }
         prefs = getSharedPreferences("d",MODE_PRIVATE);
         myId = prefs.getString("id",null);
         myName = prefs.getString("name",null);
@@ -83,7 +82,7 @@ public class Main extends Activity {
         b.setOnClickListener(v->{
             String n = et.getText().toString().trim();
             if(n.isEmpty()) return;
-            myId = UUID.randomUUID().toString().substring(0,8).toUpperCase();
+            myId = java.util.UUID.randomUUID().toString().substring(0,8).toUpperCase();
             myName = n;
             prefs.edit().putString("id",myId).putString("name",myName).apply();
             showLobby();
@@ -194,8 +193,8 @@ public class Main extends Activity {
         List<int[]> myHand = hands.get(myId);
         for(int i=0;i<myHand.size();i++){
             final int idx = i;
-            View tile = addTileView(handRow, myHand.get(i), true);
-            tile.setOnClickListener(v->{
+            View tileView = addTileView(handRow, myHand.get(i), true);
+            tileView.setOnClickListener(v->{
                 if(!turn.equals(myId)) return;
                 sel = idx;
                 attemptPlay();
@@ -271,7 +270,7 @@ public class Main extends Activity {
         voiceStatus.setGravity(Gravity.CENTER);
     }
 
-    View addTileView(LinearLayout parent, int[] tile, boolean clickable){
+    View addTileView(LinearLayout parent, int[] domino, boolean clickable){
         LinearLayout tile = new LinearLayout(this);
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setGravity(Gravity.CENTER);
@@ -279,11 +278,11 @@ public class Main extends Activity {
         tile.setBackgroundColor(clickable ? 0xFFBBDEFB : 0xFFCFD8DC);
         tile.setLayoutParams(new ViewGroup.LayoutParams(100, 120));
         TextView a = new TextView(this);
-        a.setText(String.valueOf(tile[0]));
+        a.setText(String.valueOf(domino[0]));
         a.setTextSize(20);
         a.setGravity(Gravity.CENTER);
         TextView b = new TextView(this);
-        b.setText(String.valueOf(tile[1]));
+        b.setText(String.valueOf(domino[1]));
         b.setTextSize(20);
         b.setGravity(Gravity.CENTER);
         tile.addView(a);
@@ -293,25 +292,25 @@ public class Main extends Activity {
     }
 
     void attemptPlay(){
-        int[] tile = hands.get(myId).get(sel);
+        int[] domino = hands.get(myId).get(sel);
         int l = board.isEmpty() ? -1 : board.get(0)[0];
         int r = board.isEmpty() ? -1 : board.get(board.size()-1)[1];
         boolean placed = false;
         if(board.isEmpty()){
-            board.add(tile);
+            board.add(domino);
             placed = true;
-        } else if(tile[0] == l){
-            int[] f = new int[]{tile[1], tile[0]};
+        } else if(domino[0] == l){
+            int[] f = new int[]{domino[1], domino[0]};
             board.add(0, f);
             placed = true;
-        } else if(tile[1] == l){
-            board.add(0, tile);
+        } else if(domino[1] == l){
+            board.add(0, domino);
             placed = true;
-        } else if(tile[1] == r){
-            board.add(tile);
+        } else if(domino[1] == r){
+            board.add(domino);
             placed = true;
-        } else if(tile[0] == r){
-            int[] f = new int[]{tile[1], tile[0]};
+        } else if(domino[0] == r){
+            int[] f = new int[]{domino[1], domino[0]};
             board.add(f);
             placed = true;
         }
