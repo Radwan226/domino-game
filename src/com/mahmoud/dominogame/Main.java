@@ -253,25 +253,26 @@ public class Main extends Activity {
         root.addView(ctrl);
 
         LinearLayout vt = new LinearLayout(this);
-        vt.setOrientation(LinearLayout.HORIZONTAL);
+        vt.setOrientation(LinearLayout.VERTICAL);
         vt.setGravity(Gravity.CENTER);
         TextView vtLabel = new TextView(this);
-        vtLabel.setText("هدف الصوت: ");
+        vtLabel.setText("هدف الصوت:");
+        vtLabel.setGravity(Gravity.CENTER);
         vt.addView(vtLabel);
-        Spinner sp = new Spinner(this);
-        List<String> targets = new ArrayList<>();
-        targets.add("الجميع");
-        for(String id:ids) if(!id.equals(myId)) targets.add(names.get(id) + " (" + id + ")");
-        ArrayAdapter<String> ad = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, targets);
-        sp.setAdapter(ad);
-        sp.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
-            public void onItemSelected(AdapterView<?> p, View q, int pos, long r){
-                if(pos==0){ voiceMode="all"; voiceTarget=""; }
-                else { voiceMode="private"; voiceTarget = ids.get(targets.indexOf(targets.get(pos)) - 1); }
-            }
-            public void onNothingSelected(AdapterView<?> p){}
-        });
-        vt.addView(sp);
+
+        Button btnAll = new Button(this);
+        btnAll.setText("الجميع");
+        btnAll.setOnClickListener(v->{ voiceMode="all"; voiceTarget=""; voiceStatus.setText("الصوت: " + (voiceOn ? "مفعل -> الجميع" : "موقف")); });
+        vt.addView(btnAll);
+
+        for(String id:ids){
+            if(id.equals(myId)) continue;
+            final String tid = id;
+            Button btnP = new Button(this);
+            btnP.setText(names.get(tid) + " (" + tid + ")");
+            btnP.setOnClickListener(v->{ voiceMode="private"; voiceTarget=tid; voiceStatus.setText("الصوت: " + (voiceOn ? "مفعل -> " + names.get(tid) : "موقف")); });
+            vt.addView(btnP);
+        }
         root.addView(vt);
 
         voiceStatus = new TextView(this);
