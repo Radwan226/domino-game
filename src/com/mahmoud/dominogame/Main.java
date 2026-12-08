@@ -17,6 +17,14 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.*;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
 public class Main extends Activity {
     LinearLayout root;
     ScrollView scroll;
@@ -82,7 +90,7 @@ public class Main extends Activity {
         b.setOnClickListener(v->{
             String n = et.getText().toString().trim();
             if(n.isEmpty()) return;
-            myId = java.util.UUID.randomUUID().toString().substring(0,8).toUpperCase();
+            myId = UUID.randomUUID().toString().substring(0,8).toUpperCase();
             myName = n;
             prefs.edit().putString("id",myId).putString("name",myName).apply();
             showLobby();
