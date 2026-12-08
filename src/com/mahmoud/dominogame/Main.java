@@ -1,6 +1,7 @@
 package com.mahmoud.dominogame;
 
 import android.Manifest;
+import android.app.Activity;
 import android.content.SharedPreferences;
 import android.media.AudioFormat;
 import android.media.AudioManager;
@@ -14,7 +15,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.*;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 
 import java.util.*;
@@ -25,12 +25,9 @@ public class Main extends Activity {
     ScrollView scroll;
     SharedPreferences prefs;
     String myId, myName;
-    int myColorIdx;
-    final int[] C = {0xFFEF5350,0xFF66BB6A,0xFF42A5F5,0xFFFFEE58};
 
     List<String> ids = Arrays.asList("P1","P2","P3","P4");
     Map<String,String> names = new HashMap<>();
-    Map<String,Boolean> ready = new HashMap<>();
     Map<String,List<int[]>> hands = new HashMap<>();
     List<int[]> yard = new ArrayList<>();
     List<int[]> board = new ArrayList<>();
@@ -60,7 +57,7 @@ public class Main extends Activity {
         scroll.addView(root);
         setContentView(scroll);
         if(myId==null) showLogin();
-        else { myColorIdx = new Random().nextInt(4); showLobby(); }
+        else showLobby();
     }
 
     void clr(){ root.removeAllViews(); }
@@ -89,7 +86,6 @@ public class Main extends Activity {
             myId = UUID.randomUUID().toString().substring(0,8).toUpperCase();
             myName = n;
             prefs.edit().putString("id",myId).putString("name",myName).apply();
-            myColorIdx = new Random().nextInt(4);
             showLobby();
         });
 
@@ -122,25 +118,11 @@ public class Main extends Activity {
             et.setWidth(200);
             if(i==0){ et.setText(myName); et.setEnabled(false); }
 
-            CheckBox cb = new CheckBox(this);
-            cb.setText("جاهز");
-            if(i==0) cb.setChecked(true);
-
             row.addView(pid);
             row.addView(et);
-            row.addView(cb);
             root.addView(row);
 
-            final int idx = i;
-            et.addTextChangedListener(new android.text.TextWatcher(){
-                public void beforeTextChanged(CharSequence c,int a,int b,int d){}
-                public void onTextChanged(CharSequence c,int a,int b,int d){ names.put(ids.get(idx), c.toString()); }
-                public void afterTextChanged(android.text.Editable e){}
-            });
-            cb.setOnCheckedChangeListener((bb,checked)->ready.put(ids.get(idx),checked));
-
             names.put(ids.get(i), et.getText().toString().trim());
-            ready.put(ids.get(i), cb.isChecked());
         }
 
         Button start = new Button(this);
@@ -262,7 +244,7 @@ public class Main extends Activity {
 
         Button btnAll = new Button(this);
         btnAll.setText("الجميع");
-        btnAll.setOnClickListener(v->{ voiceMode="all"; voiceTarget=""; voiceStatus.setText("الصوت: " + (voiceOn ? "مفعل -> الجميع" : "موقف")); });
+        btnAll.setOnClickListener(v->{ voiceMode="all"; voiceTarget=""; updateVoiceStatus(); });
         vt.addView(btnAll);
 
         for(String id:ids){
@@ -270,19 +252,23 @@ public class Main extends Activity {
             final String tid = id;
             Button btnP = new Button(this);
             btnP.setText(names.get(tid) + " (" + tid + ")");
-            btnP.setOnClickListener(v->{ voiceMode="private"; voiceTarget=tid; voiceStatus.setText("الصوت: " + (voiceOn ? "مفعل -> " + names.get(tid) : "موقف")); });
+            btnP.setOnClickListener(v->{ voiceMode="private"; voiceTarget=tid; updateVoiceStatus(); });
             vt.addView(btnP);
         }
         root.addView(vt);
 
         voiceStatus = new TextView(this);
-        voiceStatus.setText("الصوت: " + (voiceOn ? "مفعل" : "موقف"));
-        voiceStatus.setGravity(Gravity.CENTER);
+        updateVoiceStatus();
         root.addView(voiceStatus);
 
         if(!turn.equals(myId)){
             h.postDelayed(this::botPlay, 1500);
         }
+    }
+
+    void updateVoiceStatus(){
+        voiceStatus.setText("الصوت: " + (voiceOn ? "مفعل -> " + (voiceMode.equals("all")?"الجميع":voiceTarget) : "موقف"));
+        voiceStatus.setGravity(Gravity.CENTER);
     }
 
     View addTileView(LinearLayout parent, int[] tile, boolean clickable){
@@ -431,7 +417,7 @@ public class Main extends Activity {
                 int r = rec.read(data, 0, data.length);
                 if(r > 0){
                     play.write(data, 0, r);
-                    h.post(() -> voiceStatus.setText("الصوت: نشط -> " + (voiceMode.equals("all") ? "الجميع" : voiceTarget)));
+                    h.post(this::updateVoiceStatus);
                 }
             }
         }).start();
@@ -442,7 +428,7 @@ public class Main extends Activity {
         voiceOn = false;
         if(rec != null){ rec.stop(); rec.release(); rec = null; }
         if(play != null){ play.stop(); play.release(); play = null; }
-        h.post(() -> voiceStatus.setText("الصوت: موقوف"));
+        h.post(this::updateVoiceStatus);
         Toast.makeText(this, "تم إيقاف الصوت", Toast.LENGTH_SHORT).show();
     }
 
